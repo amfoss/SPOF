@@ -1,0 +1,73 @@
+:root {
+    /* Colors */
+    --background: #0b0c0e;
+    --surface: #18191d;
+    --surface-hover: #222328;
+
+    --primary: #facc15;
+    --primary-hover: #eab308;
+
+    --text-primary: #f1f2f4;
+    --text-secondary: #9496a1;
+
+    --border: #33353e;
+
+    /* Typography */
+    --sans: Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+    --mono: ui-monospace, Consolas, monospace;
+
+    font-family: var(--sans);
+    color: var(--text-primary);
+    background: var(--background);
+
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+    color-scheme: dark;
+}
+
+/*Reset*/
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/*Document*/
+html,
+body {
+    min-width: 320px;
+    min-height: 100%;
+    background: var(--background);
+}
+
+body {
+    min-height: 100vh;
+}
+
+/*React root*/
+#root {
+    width: 100%;
+    min-height: 100vh;
+}
+
+/*Typography*/
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--sans);
+    color: var(--text-primary);
+}
+
+p {
+    margin: 0;
+}
+
+a {
+    color: inherit;
+}
+
+button,
+input {
+    font: inherit;
+}
