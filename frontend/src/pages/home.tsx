@@ -54,10 +54,9 @@ function Home() {
 
                 {/*Platform activity*/}
                 <section className="platform-section">
-                    <div className="platform-heading">
 
+                  <div className="platform-heading">
                         <h2>Learn. Build. Compete.</h2>
-
                         <p>
                             Track your progress, solve challenges, and see
                             how you compare with other system designers.
