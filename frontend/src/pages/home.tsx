@@ -1,10 +1,39 @@
+import {useState} from 'react'
+import {useAuth} from '../context/AuthContext'
+import type {Page} from '../App'
 import '../styles/home.css'
 
-function Home() {
+interface HomeProps {
+    onNavigate: (page: Page) => void
+}
+
+function Home({onNavigate}: HomeProps) {
+    const {user,logout} = useAuth()
+    const [loggingOut,setLoggingOut] = useState(false)
+
+    async function handleLogout() {
+        setLoggingOut(true)
+        try {
+            await logout()
+            onNavigate('home')
+        } catch {
+            window.location.reload()
+        } finally {
+            setLoggingOut(false)
+        }
+    }
+
     return (
         <div className="home-page">
             <header className="home-header">
-                <a href="/" className="brand">
+                <a
+                    href="/"
+                    className="brand"
+                    onClick={e => {
+                        e.preventDefault()
+                        onNavigate('home')
+                    }}
+                >
                     <div className="brand-icon">S</div>
                     <span>SPOF</span>
                 </a>
@@ -16,8 +45,42 @@ function Home() {
                 </nav>
 
                 <div className="header-actions">
-                    <a href="/login" className="signin-link">Sign in</a>
-                    <a href="/register" className="signup-link">Sign up</a>
+                    {user ? (
+                        <>
+                            <span className="signin-link">{user.username}</span>
+                            <button
+                                type="button"
+                                onClick={handleLogout}
+                                disabled={loggingOut}
+                                className="signup-link"
+                            >
+                                {loggingOut ? 'Signing out...' : 'Sign out'}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <a
+                                href="/login"
+                                className="signin-link"
+                                onClick={e => {
+                                    e.preventDefault()
+                                    onNavigate('login')
+                                }}
+                            >
+                                Sign in
+                            </a>
+                            <a
+                                href="/register"
+                                className="signup-link"
+                                onClick={e => {
+                                    e.preventDefault()
+                                    onNavigate('register')
+                                }}
+                            >
+                                Sign up
+                            </a>
+                        </>
+                    )}
                 </div>
             </header>
 

@@ -263,3 +263,38 @@
         font-size: 21px;
     }
 }
+
+
+
+.form-error {
+    margin: 0 0 1rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.1);
+    color: #f87171;
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.field-error {
+    display: block;
+    margin-top: 0.375rem;
+    color: #f87171;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+.form-group input.input-error,
+
+.password-input:has(input.input-error) {
+    border-color: #ef4444;
+}
+
+.form-group input.input-error:focus,
+
+.password-input:has(input.input-error):focus-within {
+    outline: none;
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}

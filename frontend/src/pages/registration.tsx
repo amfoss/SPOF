@@ -1,33 +1,91 @@
-import { useState, type FormEvent } from 'react'
+import {useState,type FormEvent} from 'react'
+import {useAuth} from '../context/AuthContext'
+import {ApiError} from '../lib/api'
+import type {Page} from '../App'
 import '../styles/registration.css'
 
-function Register() {
+interface RegisterProps {
+    onNavigate: (page: Page) => void
+}
+
+function extractFieldErrors(errors?: Record<string,string[]>): Record<string,string> {
+    if (!errors) return {}
+    const mapped: Record<string,string> = {}
+    for (const [key,messages] of Object.entries(errors)) {
+        if (messages.length > 0) {
+            mapped[key] = messages[0]
+        }
+    }
+    return mapped
+}
+
+function Register({onNavigate}: RegisterProps) {
+    const {register} = useAuth()
     const [showPassword,setShowPassword] = useState(false)
     const [showConfirmation,setShowConfirmation] = useState(false)
+    const [formError,setFormError] = useState<string | null>(null)
+    const [fieldErrors,setFieldErrors] = useState<Record<string,string>>({})
+    const [submitting,setSubmitting] = useState(false)
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    function clearFieldError(field: string) {
+        if (fieldErrors[field]) {
+            setFieldErrors(prev => {
+                const next = {...prev}
+                delete next[field]
+                return next
+            })
+        }
+        if (formError) {
+            setFormError(null)
+        }
+    }
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        setFormError(null)
+        setFieldErrors({})
 
         const form = event.currentTarget
         const formData = new FormData(form)
 
-        const password = formData.get('password')
-        const confirmation = formData.get('password_confirmation')
+        const username = String(formData.get('username') ?? '').trim()
+        const email = String(formData.get('email') ?? '').trim()
+        const password = String(formData.get('password') ?? '')
+        const confirmation = String(formData.get('password_confirmation') ?? '')
 
         const confirmationInput = form.elements.namedItem(
             'password_confirmation'
         ) as HTMLInputElement
 
-        //Validate password confirmation
         if (password !== confirmation) {
-            confirmationInput.setCustomValidity('Passwords do not match.')
-            confirmationInput.reportValidity()
+            setFieldErrors({password_confirmation: 'Passwords do not match.'})
+            confirmationInput.focus()
             return
         }
 
-        confirmationInput.setCustomValidity('')
+        setSubmitting(true)
 
-        //Laravel backend Support to be aded here!
+        try {
+            await register(username,email,password,confirmation)
+            onNavigate('home')
+        } catch (err) {
+            if (err instanceof ApiError) {
+                if (err.status === 429) {
+                    setFormError('Too many registration attempts. Please wait a minute and try again.')
+                } else {
+                    const nextFieldErrors = extractFieldErrors(err.errors)
+                    if (Object.keys(nextFieldErrors).length > 0) {
+                        setFieldErrors(nextFieldErrors)
+                    } else {
+                        setFormError(err.message)
+                    }
+                }
+            } else {
+                setFormError('Unable to create account. Please try again.')
+            }
+        } finally {
+            setSubmitting(false)
+        }
     }
 
     return (
@@ -56,6 +114,12 @@ function Register() {
                         <p>Join SPOF and start practising system design.</p>
                     </div>
 
+                    {formError && (
+                        <p className="form-error" role="alert">
+                            {formError}
+                        </p>
+                    )}
+
                     <form onSubmit={handleSubmit}>
 
                         {/*Username*/}
@@ -67,10 +131,21 @@ function Register() {
                                 name="username"
                                 placeholder="Choose a username"
                                 autoComplete="username"
+                                autoCapitalize="none"
+                                spellCheck={false}
                                 minLength={3}
                                 maxLength={30}
+                                className={fieldErrors.username ? 'input-error' : undefined}
+                                aria-invalid={Boolean(fieldErrors.username)}
+                                aria-describedby={fieldErrors.username ? 'username-error' : undefined}
+                                onChange={() => clearFieldError('username')}
                                 required
                             />
+                            {fieldErrors.username && (
+                                <span id="username-error" className="field-error" role="alert">
+                                    {fieldErrors.username}
+                                </span>
+                            )}
                         </div>
 
                         {/*Email*/}
@@ -84,8 +159,17 @@ function Register() {
                                 autoComplete="email"
                                 autoCapitalize="none"
                                 spellCheck={false}
+                                className={fieldErrors.email ? 'input-error' : undefined}
+                                aria-invalid={Boolean(fieldErrors.email)}
+                                aria-describedby={fieldErrors.email ? 'email-error' : undefined}
+                                onChange={() => clearFieldError('email')}
                                 required
                             />
+                            {fieldErrors.email && (
+                                <span id="email-error" className="field-error" role="alert">
+                                    {fieldErrors.email}
+                                </span>
+                            )}
                         </div>
 
                         {/*Password*/}
@@ -101,6 +185,10 @@ function Register() {
                                     autoComplete="new-password"
                                     minLength={8}
                                     maxLength={128}
+                                    className={fieldErrors.password ? 'input-error' : undefined}
+                                    aria-invalid={Boolean(fieldErrors.password)}
+                                    aria-describedby={fieldErrors.password ? 'password-error' : undefined}
+                                    onChange={() => clearFieldError('password')}
                                     required
                                 />
 
@@ -120,6 +208,11 @@ function Register() {
                                     {showPassword ? 'Hide' : 'Show'}
                                 </button>
                             </div>
+                            {fieldErrors.password && (
+                                <span id="password-error" className="field-error" role="alert">
+                                    {fieldErrors.password}
+                                </span>
+                            )}
                         </div>
 
                         {/*Password Confirmation*/}
@@ -137,9 +230,12 @@ function Register() {
                                     autoComplete="new-password"
                                     minLength={8}
                                     maxLength={128}
-                                    onChange={event =>
-                                        event.currentTarget.setCustomValidity('')
+                                    className={fieldErrors.password_confirmation ? 'input-error' : undefined}
+                                    aria-invalid={Boolean(fieldErrors.password_confirmation)}
+                                    aria-describedby={
+                                        fieldErrors.password_confirmation ? 'confirm-password-error' : undefined
                                     }
+                                    onChange={() => clearFieldError('password_confirmation')}
                                     required
                                 />
 
@@ -159,6 +255,11 @@ function Register() {
                                     {showConfirmation ? 'Hide' : 'Show'}
                                 </button>
                             </div>
+                            {fieldErrors.password_confirmation && (
+                                <span id="confirm-password-error" className="field-error" role="alert">
+                                    {fieldErrors.password_confirmation}
+                                </span>
+                            )}
                         </div>
 
                         {/*Terms and Conditions*/}
@@ -180,8 +281,14 @@ function Register() {
                         </div>
 
                         {/*Submit*/}
-                        <button type="submit" className="signin-button">
-                            <span>Create account</span>
+                        <button
+                            type="submit"
+                            className="signin-button"
+                            disabled={submitting}
+                        >
+                            <span>
+                                {submitting ? 'Creating account...' : 'Create account'}
+                            </span>
                             <span aria-hidden="true">→</span>
                         </button>
 
@@ -190,7 +297,15 @@ function Register() {
                     {/*Login Redirect*/}
                     <div className="register-prompt">
                         Already have an account?
-                        <a href="/login"> Sign in</a>
+                        <a
+                            href="/login"
+                            onClick={e => {
+                                e.preventDefault()
+                                onNavigate('login')
+                            }}
+                        >
+                            {' '}Sign in
+                        </a>
                     </div>
 
                 </section>

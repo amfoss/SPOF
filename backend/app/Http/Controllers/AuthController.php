@@ -14,7 +14,7 @@ class AuthController extends Controller{
 
     public function register(Request $request): JsonResponse{
         $validated = $request->validate([
-            'username' => ['required','string','max:255'],
+            'username' => ['required','string','max:255','unique:users,username','alpha_dash'],
             'email'=> ['required','email','max:255','unique:users,email'],
             'password' => ['required','string','min:8','confirmed']
         ]);
@@ -40,10 +40,10 @@ class AuthController extends Controller{
             'password' => ['required','string'],
         ]);
 
-        if (!Auth::attempt($credentials)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-             ]);
+        if (!Auth::attempt($credentials,$request->boolean('remember'))) {
+            return response()->json([
+                'message' => 'Invalid email or password.',
+            ],401);
         }
 
         $request->session()->regenerate();
