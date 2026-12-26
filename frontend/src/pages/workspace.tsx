@@ -14,25 +14,14 @@ import {
     type OnEdgesChange,
     type OnNodesChange,
 } from '@xyflow/react'
+
 import '@xyflow/react/style.css'
 import type { Page } from '../App'
 import { SpofNodeComponent } from '../components/canvas/SpofNode'
-import {
-    getFallbackStarterGraph,
-    parseValidDraft,
-    serializeGraph,
-    toFlowEdge,
-    toFlowGraph,
-} from '../data/starterGraphs'
-import {
-    DEFAULT_CANVAS_CONFIG,
-    NODE_SPECS,
-    type ChallengeDetail,
-    type ChallengeListItem,
-    type InfraKind,
-    type SpofEdge,
-    type SpofNode,
-} from '../types/flow'
+
+import {getFallbackStarterGraph,parseValidDraft,serializeGraph,toFlowEdge,toFlowGraph,} from '../data/starterGraphs'
+
+import { DEFAULT_CANVAS_CONFIG,NODE_SPECS,type ChallengeDetail,type ChallengeListItem,type InfraKind,type SpofEdge,type SpofNode,} from '../types/flow'
 import { simulateTraffic } from '../utils/trafficSim'
 import '../styles/workspace.css'
 
@@ -243,17 +232,19 @@ function WorkspaceEditor({
 
     const canSpawnMore = nodes.length < config.max_nodes
 
-    function spawnNode(kind: InfraKind) {
+    function spawnNode(kind: InfraKind, clientPoint?: { x: number; y: number }) {
         if (!canSpawnMore) return
         const spec = NODE_SPECS[kind]
         const rect = stageRef.current?.getBoundingClientRect()
         const offset = (nodes.length % 5) * 24
         const xBias = panelOpen ? 0.62 : 0.45
 
-        const pos = screenToFlowPosition({
-            x: rect ? rect.left + rect.width * xBias + offset : 480 + offset,
-            y: rect ? rect.top + rect.height * 0.4 + offset : 240 + offset,
-        })
+        const pos = screenToFlowPosition(
+            clientPoint ?? {
+                x: rect ? rect.left + rect.width * xBias + offset : 480 + offset,
+                y: rect ? rect.top + rect.height * 0.4 + offset : 240 + offset,
+            }
+        )
 
         const newNode: SpofNode = {
             id: `n-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -271,6 +262,28 @@ function WorkspaceEditor({
         setFaultIds(new Set())
         setTestReport(null)
     }
+
+    function onDragStartNode(event: React.DragEvent<HTMLButtonElement>, kind: InfraKind) {
+        if (!canSpawnMore) {
+            event.preventDefault()
+            return
+        }
+        event.dataTransfer.setData('application/spof-node', kind)
+        event.dataTransfer.effectAllowed = 'move'
+    }
+
+    function onDragOverCanvas(event: React.DragEvent<HTMLDivElement>) {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+    }
+
+    function onDropCanvas(event: React.DragEvent<HTMLDivElement>) {
+        event.preventDefault()
+        const kind = event.dataTransfer.getData('application/spof-node') as InfraKind
+        if (!kind || !(kind in NODE_SPECS)) return
+        spawnNode(kind, { x: event.clientX, y: event.clientY })
+    }
+
 
     const selectedNode = nodes.find(n => n.selected) ?? null
     const selectedEdge = edges.find(e => e.selected) ?? null
@@ -453,7 +466,10 @@ function WorkspaceEditor({
 
             <main className="workspace-main">
                 <section className="canvas-pane">
-                    <div className="canvas-stage" ref={stageRef}>
+                    <div className="canvas-stage" ref={stageRef}
+                          onDragOver={onDragOverCanvas}
+                          onDrop={onDropCanvas}
+                    >
                         <ReactFlow
                             nodes={displayNodes}
                             edges={edges}
@@ -566,14 +582,16 @@ function WorkspaceEditor({
                                         {config.allowed_nodes.map(kind => {
                                             const spec = NODE_SPECS[kind]
                                             return (
-                                                <button
+                                               <button
                                                     key={kind}
                                                     type="button"
                                                     className="drawer-node-btn"
                                                     disabled={!canSpawnMore}
+                                                    draggable={canSpawnMore}
+                                                    onDragStart={e => onDragStartNode(e, kind)}
                                                     onClick={() => spawnNode(kind)}
-                                                    title={`Add ${spec.label} (${spec.capacityPerReplica.toLocaleString()} RPS per replica)`}
-                                                >
+                                                    title={`Drag or click to add ${spec.label} (${spec.capacityPerReplica.toLocaleString()} RPS per replica)`}
+                                                > 
                                                     <div className="drawer-node-btn-top">
                                                         <span
                                                             className="spof-kind-badge"
